@@ -10,6 +10,7 @@ def calcular_estado_actual(donante, evaluaciones, donaciones, fecha_hoy=None):
 
     hoy = fecha_hoy if fecha_hoy is not None else date.today()
 
+    # Se saca su última donación, se calcula la fecha proxima para donar dependiendo del sexo
     ultima_donacion = donaciones_ordenadas[0]
     proxima_fecha = proxima_fecha_permitida(donante["sexo"], ultima_donacion)
 
@@ -21,6 +22,15 @@ def calcular_estado_actual(donante, evaluaciones, donaciones, fecha_hoy=None):
         if evaluacion.resultado == "NO APTO" and evaluacion.causa == "PERMANENTE":
             return "No apto"
 
-        # Si aún se está en el plazo de la fecha de diferimiento (por estado "DIFERIDO") o si aún no cumple el plazo mínimo desde su última donación efectiva, se retorna "Puede donar desde DD-MM-AAAA"
-        if fecha_fin_diferimiento > hoy or proxima_fecha > hoy:
+        # Si aún se está en el plazo de la fecha de diferimiento (por estado "DIFERIDO") o si aún no cumple el plazo mínimo desde su última donación efectiva
+        elif fecha_fin_diferimiento > hoy or proxima_fecha > hoy:
             return "Puede donar desde" + fecha_fin_diferimiento.strftime(FORMATO_FECHA) or "Puede donar desde" + proxima_fecha.strftime(FORMATO_FECHA)
+        
+        # Si el donante solo tiene estados "DIFERIDO" y puede donar de nuevo, pero sin incluir que "fecha_fin_diferimiento" sea hoy
+        elif fecha_fin_diferimiento < hoy:
+            return "Debe evaluarse primero"
+
+        # Si la fecha actual permite una donación
+        elif evaluacion.resultado == "APTO" and fecha_fin_diferimiento == hoy:
+            return "Puede donar hoy"
+        
