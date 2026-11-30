@@ -2,35 +2,48 @@
 
 from datetime import date
 from donantes.requisitos_donacion import proxima_fecha_permitida
-from donantes.validaciones import FORMATO_FECHA
+from donantes.validaciones import FORMATO_FECHA, parsear_fecha
 
 def calcular_estado_actual(donante, evaluaciones, donaciones, fecha_hoy=None):
-    evaluaciones_ordenadas = sorted(evaluaciones, key=lambda e: e.fechaEvaluacion, reverse=True)
-    donaciones_ordenadas = sorted(donaciones, key=lambda d: d.fechaExtraccion, reverse=True)
-
+    # Evaluaciones y donaciones se sacan de "donaciones_por_rut" y "por_rut", estas ya vienen ordenadas de la más antigua a la más nueva
     hoy = fecha_hoy if fecha_hoy is not None else date.today()
 
     # Se saca su última donación, se calcula la fecha proxima para donar dependiendo del sexo
-    ultima_donacion = donaciones_ordenadas[0]
-    proxima_fecha = proxima_fecha_permitida(donante["sexo"], ultima_donacion)
+    if donaciones != []:
+        ultima_donacion = donaciones[-1]
+        proxima_fecha = proxima_fecha_permitida(donante["sexo"], ultima_donacion)
+    else:
+        ultima_donacion = None
+        proxima_fecha = None
 
-    for evaluacion in evaluaciones_ordenadas:
-        # "fecha_fin_diferimento" representa la fecha final en la que se puede empezar a donar
-        fecha_fin_diferimiento = evaluacion.fechaHabilitacion if evaluacion.resultado == "NO APTO" else None
+    for evaluacion in evaluaciones:
+        fecha_fin_diferimiento_str = evaluacion.fechaHabilitacion
+
+        # Se permite parsear la fecha del fin del diferimiento en caso que no esté vacia
+        if (fecha_fin_diferimiento_str != ""):
+            fecha_fin_diferimiento = parsear_fecha(fecha_fin_diferimiento_str)
+        else:
+            fecha_fin_diferimiento = None
 
         # Si tiene cualquier evaluación histórica con causa permanente, el donante no puede donar
-        if evaluacion.resultado == "NO APTO" and evaluacion.causa == "PERMANENTE":
-            return "No apto"
+        if (fecha_fin_diferimiento == None):
+            if evaluacion.resultado == "NO APTO" and evaluacion.causa_permanente == 1:
+                return "No apto"
+        else:
+            if evaluacion.resultado == "APTO":
+                # Pasaron todos los días desde la última donación, y en la última evaluación se indica que se puede donar hoy
+                if fecha_fin_diferimiento == hoy:
+                    return "Puede donar hoy"
 
-        # Si aún se está en el plazo de la fecha de diferimiento (por estado "DIFERIDO") o si aún no cumple el plazo mínimo desde su última donación efectiva
-        elif fecha_fin_diferimiento > hoy or proxima_fecha > hoy:
-            return "Puede donar desde" + fecha_fin_diferimiento.strftime(FORMATO_FECHA) or "Puede donar desde" + proxima_fecha.strftime(FORMATO_FECHA)
-        
-        # Si el donante solo tiene estados "DIFERIDO" y puede donar de nuevo, pero sin incluir que "fecha_fin_diferimiento" sea hoy
-        elif fecha_fin_diferimiento < hoy:
-            return "Debe evaluarse primero"
+                # Se pasó un día o más desde su última evaluación "APTO", se debe evaluar primero
+                elif fecha_fin_diferimiento < hoy and proxima_fecha < hoy:
+                    return "Debe evaluarse primero"
 
-        # Si la fecha actual permite una donación
-        elif evaluacion.resultado == "APTO" and fecha_fin_diferimiento == hoy:
-            return "Puede donar hoy"
+                # En caso que no se cumpla el plazo desde la última donación
+                elif hoy < proxima_fecha:
+                    return "Puede donar desde: " + proxima_fecha.strftime(FORMATO_FECHA)
+
+            # Si existe un diferimiento existente, "fecha_fin_diferimiento" siempre será mayor a hoy
+            elif evaluacion.resultado == "DIFERIDO":
+                return "Puede donar desde: " + fecha_fin_diferimiento.strftime(FORMATO_FECHA)
         
