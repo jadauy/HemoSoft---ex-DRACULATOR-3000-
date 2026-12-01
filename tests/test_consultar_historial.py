@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from datetime import date
 
+from unittest.mock import Mock
 from donantes.donacion import Donacion, Hemocomponente
 from donantes.evaluacion_elegibilidad import EvaluacionElegibilidad   
 from donantes.exceptions import RutInvalidoError, DonanteNoEncontradoError
