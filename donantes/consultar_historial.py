@@ -1,6 +1,7 @@
-from exceptions import RutInvalidoError
-from exceptions import DonanteNoEncontradoError
+from .exceptions import RutInvalidoError
+from .exceptions import DonanteNoEncontradoError
 from datetime import date
+
 
 """MÉTODO QUE NORMALIZA EL RUT INGRESADO POR EL USUARIO"""
 def normalizar_rut(rut_ingresado):
@@ -53,8 +54,7 @@ def obtener_historial_donante(rut_ingresado, donantes):
     rut_normalizado = cuerpo + dv
 
     donante = next(
-        (d for d in donantes if _clave_rut(d.rut) == rut_normalizado), None
-    )
+        (d for d in donantes if _clave_rut(d.rut) == rut_normalizado), None )
     if donante is None:
         raise DonanteNoEncontradoError(f"No existe un donante con RUT {formatear_rut(cuerpo, dv)}")
 
