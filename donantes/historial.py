@@ -1,5 +1,3 @@
-from .exceptions import RutInvalidoError
-from .exceptions import DonanteNoEncontradoError
 from datetime import date
 
 from .exceptions import RutInvalidoError, DonanteNoEncontradoError
@@ -76,6 +74,5 @@ def obtener_historial_donante(rut_ingresado, repo_donantes=None, repo_donaciones
             for d in donaciones
         ],
     }
-
 
 
