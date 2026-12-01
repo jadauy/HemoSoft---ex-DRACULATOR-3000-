@@ -4,8 +4,8 @@ Recibe el diccionario que devuelve obtener_historial_donante (T5.1):
 
     {
         "donante": {"nombre", "rut", "grupoSanguineo", "sexo", "telefono"},
-        "evaluaciones": [{"fecha", "resultado", "fechaHabilitacion"}, ...],
-        "donaciones": [{"fecha", "sede", "volumen", "unidades": [{"codigo", "estado"}, ...]}, ...],
+        "evaluaciones": [{"fecha", "resultado", "fechaHabilitacion", "motivos": [...]}, ...],
+        "donaciones": [{"fecha", "sede", "volumen_ml", "unidades": [{"codigo", "tipo", "estado"}, ...]}, ...],
         "estado_actual": "Puede donar hoy",   # opcional (T5.2)
     }
 
@@ -59,15 +59,18 @@ def formatear_historial(historial, generado=None):
         if e.get("fechaHabilitacion") and e["resultado"] == "DIFERIDO":
             linea += f"  (puede volver desde el {_fecha(e['fechaHabilitacion'])})"
         lineas.append(linea)
+        if e["resultado"] != "APTO" and e.get("motivos"):
+            lineas.append(f"    motivos: {'; '.join(e['motivos'])}")
 
     donaciones = historial.get("donaciones") or []
     lineas += _titulo(f"Donaciones ({len(donaciones)})")
     if not donaciones:
         lineas.append(SIN_REGISTROS)
     for d in donaciones:
-        lineas.append(f"{_fecha(d['fecha'])}  {d['sede']}  {d['volumen']} ml")
+        lineas.append(f"{_fecha(d['fecha'])}  {d['sede']}  {d['volumen_ml']} ml")
         for u in d.get("unidades") or []:
-            lineas.append(f"    unidad {u['codigo']}  [{u['estado']}]")
+            tipo = f"  {u['tipo']}" if u.get("tipo") else ""
+            lineas.append(f"    unidad {u['codigo']}{tipo}  [{u['estado']}]")
 
     return "\n".join(lineas) + "\n"
 

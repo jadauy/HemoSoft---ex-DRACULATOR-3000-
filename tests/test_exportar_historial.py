@@ -15,12 +15,13 @@ def historial_ejemplo(**cambios):
         "donante": {"nombre": "Ana Pérez", "rut": "12.345.678-5", "grupoSanguineo": "O+", "sexo": "F",
                     "telefono": "+56912345678"},
         "evaluaciones": [
-            {"fecha": "20-11-2026", "resultado": "APTO", "fechaHabilitacion": "20-11-2026"},
-            {"fecha": date(2026, 10, 2), "resultado": "DIFERIDO", "fechaHabilitacion": date(2026, 11, 1)},
+            {"fecha": "20-11-2026", "resultado": "APTO", "fechaHabilitacion": "20-11-2026", "motivos": []},
+            {"fecha": date(2026, 10, 2), "resultado": "DIFERIDO", "fechaHabilitacion": date(2026, 11, 1),
+             "motivos": ["Hemoglobina bajo el mínimo", "Tatuaje reciente"]},
         ],
         "donaciones": [
-            {"fecha": "20-11-2026", "sede": "Sede Concepción", "volumen": 450,
-             "unidades": [{"codigo": "CON26112000013", "estado": "Vigente"}]},
+            {"fecha": "20-11-2026", "sede": "CON", "volumen_ml": 450,
+             "unidades": [{"codigo": "CON26112000013", "tipo": "Sangre total", "estado": "Vigente"}]},
         ],
     }
     historial.update(cambios)
@@ -32,13 +33,18 @@ class TestFormatearHistorial(unittest.TestCase):
         texto = formatear_historial(historial_ejemplo(), GENERADO)
         for esperado in ("Ana Pérez", "12.345.678-5", "Grupo sanguíneo: O+", "Generado el 29-11-2026 a las 21:00",
                          "Evaluaciones de elegibilidad (2)", "Donaciones (1)",
-                         "20-11-2026  Sede Concepción  450 ml", "unidad CON26112000013  [Vigente]"):
+                         "20-11-2026  CON  450 ml", "unidad CON26112000013  Sangre total  [Vigente]"):
             self.assertIn(esperado, texto)
 
     def test_fechas_como_texto_o_como_date(self):
         texto = formatear_historial(historial_ejemplo(), GENERADO)
         self.assertIn("02-10-2026  DIFERIDO  (puede volver desde el 01-11-2026)", texto)
         self.assertNotIn("APTO  (puede volver", texto)  # un APTO no muestra fecha de habilitación
+
+    def test_muestra_motivos_solo_si_no_es_apto(self):
+        texto = formatear_historial(historial_ejemplo(), GENERADO)
+        self.assertIn("    motivos: Hemoglobina bajo el mínimo; Tatuaje reciente", texto)
+        self.assertEqual(texto.count("motivos:"), 1)
 
     def test_respeta_el_orden_recibido(self):
         texto = formatear_historial(historial_ejemplo(), GENERADO)
