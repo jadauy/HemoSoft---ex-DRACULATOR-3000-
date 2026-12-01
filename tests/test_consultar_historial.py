@@ -3,13 +3,13 @@ import tempfile
 import unittest
 from datetime import date
 
-from .donantes.donacion import Donacion, Hemocomponente
-from .donantes.evaluacion_elegibilidad import EvaluacionElegibilidad   
-from .donantes.exceptions import RutInvalidoError, DonanteNoEncontradoError
-from .donantes.consultar_historial import obtener_historial_donante              
-from .donantes.repositorio import RepositorioDonantes
-from .donantes.repositorio_donaciones import RepositorioDonaciones
-from .donantes.repositorio_evaluaciones import RepositorioEvaluaciones
+from donantes.donacion import Donacion, Hemocomponente
+from donantes.evaluacion_elegibilidad import EvaluacionElegibilidad   
+from donantes.exceptions import RutInvalidoError, DonanteNoEncontradoError
+from donantes.consultar_historial import obtener_historial_donante              
+from donantes.repositorio import RepositorioDonantes
+from donantes.repositorio_donaciones import RepositorioDonaciones
+from donantes.repositorio_evaluaciones import RepositorioEvaluaciones
 
 RUT = "12345678-5"
 RUT_OTRO = "11111111-1"
