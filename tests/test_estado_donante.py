@@ -62,7 +62,7 @@ class TestEstadoDonante(unittest.TestCase):
     def test_estado_sin_evaluacion_dia(self):
         self.repo_evaluaciones.guardar(EvaluacionElegibilidad(1, "01-02-2026", APTO, "01-02-2026", "12.345.678-5"))
         self.repo_donaciones.guardar_donacion(Donacion(1, "12.345.678-5", "01-02-2026", "CON", 450))
-        self.repo_evaluaciones.guardar(EvaluacionElegibilidad(1, "29-11-2026", APTO, "29-11-2026", "12.345.678-5"))
+        self.repo_evaluaciones.guardar(EvaluacionElegibilidad(1, "19-11-2026", APTO, "19-11-2026", "12.345.678-5"))
         evaluaciones = self.repo_evaluaciones.por_rut("12.345.678-5")
         donaciones = self.repo_donaciones.donaciones_por_rut("12.345.678-5")
         resultado = calcular_estado_actual(self.donante_hombre, evaluaciones, donaciones, self.hoy)
