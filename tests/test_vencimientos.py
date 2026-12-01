@@ -1,79 +1,54 @@
-import os
-import tempfile
 import unittest
 from datetime import date
-
-from donantes.donacion import Donacion, Hemocomponente
-from donantes.inventario import Inventario
-from donantes.repositorio import RepositorioDonantes
-from donantes.repositorio_donaciones import RepositorioDonaciones
-from donantes.servicio import ServicioDonantes
-from donantes.vencimientos import Vencimientos
-
-HOY = date(2026, 11, 22)
-
+from donantes.donacion import Hemocomponente
+from donantes.validaciones import FORMATO_FECHA, parsear_fecha
+from donantes.vencimientos import calcular_vencimientos, ordenar_por_vencer
 
 class TestVencimientos(unittest.TestCase):
     def setUp(self):
-        self.carpeta = tempfile.TemporaryDirectory()
-        ruta = lambda nombre: os.path.join(self.carpeta.name, nombre)
-        donantes = ServicioDonantes(RepositorioDonantes(ruta("donantes.txt")))
-        repositorio = RepositorioDonaciones(ruta("donaciones.txt"), ruta("unidades.txt"))
-        self.inventario = Inventario(repositorio, donantes)
-        self.vencimientos = Vencimientos(self.inventario)
-        self.repositorio = repositorio
-        donantes.registrar({
-            "rut": "12.345.678-5",
-            "nombre": "Persona Prueba",
-            "fecha_nacimiento": "15-03-1990",
-            "sexo": "F",
-            "peso": "62",
-            "tipo_sangre": "O+",
-            "telefono": "912345678",
-        })
+        self.hoy = date(2026, 11, 20)  # Fecha de referencia para las pruebas
+        self.unidades = [
+            # Unidad vencida
+            Hemocomponente("CON26111100010", 1, Hemocomponente.SANGRE_TOTAL, "10-11-2026", "20-11-2026"),
+            # Unidades que vencen en 5, 1 y 7 días respectivamente
+            Hemocomponente("CON26111100011", 2, Hemocomponente.SANGRE_TOTAL, "10-11-2026", "25-11-2026"),
+            Hemocomponente("CON26111100012", 3, Hemocomponente.SANGRE_TOTAL, "10-11-2026", "21-11-2026"),
+            Hemocomponente("CON26111100013", 4, Hemocomponente.SANGRE_TOTAL, "10-11-2026", "27-11-2026"),
+            # Unidad que vence en 8 días
+            Hemocomponente("CON26111100014", 5, Hemocomponente.SANGRE_TOTAL, "10-11-2026", "28-11-2026"),
+            # Unidad vencida ayer
+            Hemocomponente("CON26111100015", 6, Hemocomponente.SANGRE_TOTAL, "10-11-2026", "19-11-2026"),
+        ]
+        self.unidades_vencidas, self.unidades_por_vencer = calcular_vencimientos(self.unidades, hoy = self.hoy)
 
-    def tearDown(self):
-        self.carpeta.cleanup()
+    # Test que verifica una unidad vencida se encuentra en la lista de unidades no vencidas
+    def test_vence_hoy(self):
+        self.assertNotIn(self.unidades[0], self.unidades_vencidas)
+        self.assertIn(self.unidades[0], self.unidades_por_vencer)
 
-    def agregar_unidad(self, numero, sede, vencimiento):
-        self.repositorio.guardar_donacion(
-            Donacion(numero, "12345678-5", "01-11-2026", sede, 450)
-        )
-        self.repositorio.guardar_unidad(
-            Hemocomponente(
-                f"{sede}261101{numero:04d}0",
-                numero,
-                "Sangre total",
-                "01-11-2026",
-                vencimiento,
-            )
-        )
+    # Caso borde: unidad que va a vencer en 7 días
+    def test_por_vencer_7_dias(self):
+        self.assertIn(self.unidades[3], self.unidades_por_vencer)
+        self.assertNotIn(self.unidades[3], self.unidades_vencidas)
 
-    def test_por_vencer_ordenadas_y_vencidas_separadas_del_stock(self):
-        self.agregar_unidad(1, "CON", "25-11-2026")
-        self.agregar_unidad(2, "CON", "23-11-2026")
-        self.agregar_unidad(3, "CON", "29-11-2026")
-        self.agregar_unidad(4, "CON", "21-11-2026")
+    # Caso borde: unidad que vence en 8 días
+    def test_por_vencer_8_dias(self):
+        self.assertNotIn(self.unidades[4], self.unidades_por_vencer)
+        self.assertNotIn(self.unidades[4], self.unidades_vencidas)
 
-        por_vencer = self.vencimientos.unidades_por_vencer(HOY)
-        vencidas = self.vencimientos.unidades_vencidas(HOY)
+    # Verifica que las unidades por vencer estén ordenadas por fecha de vencimiento
+    def test_orden_por_vencer(self):
+        unidades_ordenadas = ordenar_por_vencer(self.unidades_por_vencer)
+        fechas_ordenadas = [u.fecha_vencimiento for u in unidades_ordenadas]
 
-        self.assertEqual(
-            [u.unidad.fecha_vencimiento for u in por_vencer],
-            ["23-11-2026", "25-11-2026"],
-        )
-        self.assertEqual([u.unidad.fecha_vencimiento for u in vencidas], ["21-11-2026"])
-        self.assertEqual(self.inventario.stock_por_grupo(HOY)["O+"], 3)
+        # Ahora se ocupa parsear_fecha para ordenar las fechas esperadas y compararlas con las fechas ordenadas
+        fechas_esperadas = sorted(fechas_ordenadas, key = lambda f: parsear_fecha(f))
+        self.assertEqual(fechas_ordenadas, fechas_esperadas)
 
-    def test_consultas_de_vencimiento_respetan_el_filtro_de_sede(self):
-        self.agregar_unidad(1, "CON", "24-11-2026")
-        self.agregar_unidad(2, "TAL", "23-11-2026")
-
-        unidades = self.vencimientos.unidades_por_vencer(HOY, "CON")
-
-        self.assertEqual(len(unidades), 1)
-        self.assertEqual(unidades[0].donacion.codigo_sede, "CON")
-
+    # Se verifica una unidad que venció ayer se encuentra en la lista de unidades vencidas
+    def test_vencida_ayer(self):
+        self.assertIn(self.unidades[5], self.unidades_vencidas)
+        self.assertNotIn(self.unidades[5], self.unidades_por_vencer)
 
 if __name__ == "__main__":
     unittest.main()

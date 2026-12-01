@@ -1,30 +1,34 @@
-"""Consultas de unidades próximas a vencer y vencidas."""
+"""Determina las unidades por vencer y las que ya vencieron"""
 
-from datetime import date
+# Una unidad de sangre debe tener su código, grupo sanguíneo (este debe ser sacado del donante), fecha de extracción y fecha de vencimiento
 
-from .inventario import Inventario
+from datetime import date, timedelta
 
+from donantes.validaciones import parsear_fecha
+DIAS_VENCIMIENTO = 7
 
-class Vencimientos:
-    DIAS_ALERTA = 7
+# Se saca una lista de elementos de variable "Hemocomponente", debe ser una lista para sacar cada unidad de sangre por separado
+def calcular_vencimientos(unidades_sangre, hoy = None):
+    fecha_hoy = hoy if hoy is not None else date.today()
+    unidades_vencidas = []
+    unidades_por_vencer = []
 
-    def __init__(self, inventario=None):
-        self.inventario = inventario or Inventario()
+    for unidad in unidades_sangre:
+        # Se saca la fecha de vencimiento de cada unidad de sangre
+        fecha_vencimiento_str = unidad.fecha_vencimiento
+        fecha_vencimiento = parsear_fecha(fecha_vencimiento_str)
 
-    def unidades_por_vencer(self, hoy=None, sede=None):
-        """Unidades vigentes que vencen dentro de los próximos 7 días, ordenadas por fecha."""
-        hoy = hoy or date.today()
-        unidades = [
-            unidad for unidad in self.inventario.unidades(sede)
-            if 0 <= (unidad.fecha_vencimiento - hoy).days < self.DIAS_ALERTA
-        ]
-        return sorted(unidades, key=lambda unidad: unidad.fecha_vencimiento)
+        # Si la fecha de vencimiento es hoy, no se considera vencida
+        if fecha_hoy > fecha_vencimiento:
+            unidades_vencidas.append(unidad)
 
-    def unidades_vencidas(self, hoy=None, sede=None):
-        """Unidades vencidas; no forman parte del stock vigente."""
-        hoy = hoy or date.today()
-        unidades = [
-            unidad for unidad in self.inventario.unidades(sede)
-            if unidad.fecha_vencimiento < hoy
-        ]
-        return sorted(unidades, key=lambda unidad: unidad.fecha_vencimiento, reverse=True)
+        # Si la fecha de vencimiento es hoy, se considera vencida, si la fecha de vencimiento es dentro de los próximos 7 días, se considera por vencer
+        elif fecha_hoy <= fecha_vencimiento and fecha_vencimiento <= fecha_hoy + timedelta(days = DIAS_VENCIMIENTO):
+            unidades_por_vencer.append(unidad)
+
+    return unidades_vencidas, unidades_por_vencer
+
+def ordenar_por_vencer(unidades_por_vencer):
+    # Ordena las unidades por vencer según la fecha de vencimiento, de más próxima a más lejana
+    return sorted(unidades_por_vencer,
+                  key = lambda unidad: parsear_fecha(unidad.fecha_vencimiento))
