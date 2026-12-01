@@ -2,20 +2,27 @@
 
 from tkinter import Frame, Label, LabelFrame, messagebox, ttk
 
+from donantes.alertas_stock import obtener_alertas_stock_bajo
 from donantes.inventario import Inventario
 from donantes.sedes import SEDES
 from donantes.validaciones import TIPOS_SANGRE
-from donantes.vencimientos import Vencimientos
+from donantes.vencimientos import calcular_vencimientos, ordenar_por_vencer
 from interfaz.comun import FUENTE, ROJO, boton, titulo
 
-UMBRAL_STOCK_BAJO = 4
+
+class _AdaptadorUnidad:
+    """Adapta UnidadInventario al formato esperado por vencimientos.py sin tocar main."""
+
+    def __init__(self, unidad_inv):
+        self.unidad = unidad_inv.unidad
+        self.tipo_sangre = unidad_inv.tipo_sangre
+        self.fecha_vencimiento = unidad_inv.unidad.fecha_vencimiento  # str DD-MM-AAAA
 
 
 class VistaInventario(Frame):
-    def __init__(self, padre, inventario=None, vencimientos=None):
+    def __init__(self, padre, inventario=None):
         super().__init__(padre)
         self.inventario = inventario or Inventario()
-        self.vencimientos = vencimientos or Vencimientos(self.inventario)
 
         titulo(self, "Inventario de unidades")
         controles = Frame(self)
@@ -76,13 +83,13 @@ class VistaInventario(Frame):
 
     @staticmethod
     def _agregar_unidades(tabla, unidades):
-        for unidad in unidades:
+        for item in unidades:
             tabla.insert(
                 "", "end",
                 values=(
-                    unidad.unidad.codigo_barras,
-                    unidad.tipo_sangre or "-",
-                    unidad.unidad.fecha_vencimiento,
+                    item.unidad.codigo_barras,
+                    item.tipo_sangre or "-",
+                    item.unidad.fecha_vencimiento,
                 ),
             )
 
@@ -90,8 +97,10 @@ class VistaInventario(Frame):
         sede = self._sede_seleccionada()
         try:
             stock = self.inventario.stock_por_grupo(sede=sede)
-            por_vencer = self.vencimientos.unidades_por_vencer(sede=sede)
-            vencidas = self.vencimientos.unidades_vencidas(sede=sede)
+            alertas = obtener_alertas_stock_bajo(stock)
+            unidades_sede = [_AdaptadorUnidad(u) for u in self.inventario.unidades(sede=sede)]
+            vencidas, por_vencer = calcular_vencimientos(unidades_sede)
+            por_vencer = ordenar_por_vencer(por_vencer)
         except (OSError, ValueError, KeyError) as error:
             messagebox.showerror(
                 "Error al actualizar inventario",
@@ -105,7 +114,7 @@ class VistaInventario(Frame):
         self.tabla_vencidas.delete(*self.tabla_vencidas.get_children())
         for grupo in TIPOS_SANGRE:
             cantidad = stock[grupo]
-            etiquetas = ("stock_bajo",) if cantidad <= UMBRAL_STOCK_BAJO else ()
+            etiquetas = ("stock_bajo",) if alertas[grupo] else ()
             self.tabla_stock.insert(
                 "", "end", values=(grupo, cantidad), tags=etiquetas
             )
