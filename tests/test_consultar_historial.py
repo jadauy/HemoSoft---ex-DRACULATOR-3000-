@@ -5,7 +5,7 @@ from datetime import date
 
 from unittest.mock import Mock
 from donantes.donacion import Donacion, Hemocomponente
-from donantes.evaluacion_elegibilidad import EvaluacionElegibilidad   
+from donantes.EvaluacionElegibilidad import EvaluacionElegibilidad   
 from donantes.exceptions import RutInvalidoError, DonanteNoEncontradoError
 from donantes.consultar_historial import obtener_historial_donante              
 from donantes.repositorio import RepositorioDonantes
