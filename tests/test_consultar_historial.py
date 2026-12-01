@@ -154,6 +154,25 @@ class TestHistorialDonante(unittest.TestCase):
         self.assertEqual(historial["donaciones"], [])
         self.assertEqual(historial["donante"]["nombre"], "Ana Pérez")
 
+    def test_dv_incorrecto_del_enunciado(self):
+        with self.assertRaises(RutInvalidoError):
+            self._historial("11.111.111-0")
+
+    def test_rut_invalido_se_rechaza_antes_de_consultar(self):
+        repo = Mock(spec=RepositorioDonantes)
+        for malo in ("11.111.111-0", "", "abc"):
+            with self.subTest(rut=malo):
+                with self.assertRaises(RutInvalidoError):
+                    obtener_historial_donante(
+                        malo, repo, self.repo_donaciones, self.repo_evaluaciones, hoy=HOY)
+        repo.buscar_por_rut.assert_not_called()
+
+    def test_unidad_que_vencio_ayer_esta_vencida(self):
+        id_donacion = self._donacion("05-11-2026")
+        self._unidad("U-AYER", id_donacion, "19-11-2026")   # HOY es 20-11-2026
+        unidad = self._historial()["donaciones"][0]["unidades"][0]
+        self.assertEqual(unidad["estado"], "Vencida")
+
 
 if __name__ == "__main__":
     unittest.main()
