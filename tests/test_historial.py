@@ -7,7 +7,7 @@ from unittest.mock import Mock
 from donantes.donacion import Donacion, Hemocomponente
 from donantes.EvaluacionElegibilidad import EvaluacionElegibilidad   
 from donantes.exceptions import RutInvalidoError, DonanteNoEncontradoError
-from donantes.consultar_historial import obtener_historial_donante              
+from donantes.historial import obtener_historial_donante              
 from donantes.repositorio import RepositorioDonantes
 from donantes.repositorio_donaciones import RepositorioDonaciones
 from donantes.repositorio_evaluaciones import RepositorioEvaluaciones
@@ -170,7 +170,7 @@ class TestHistorialDonante(unittest.TestCase):
 
     def test_unidad_que_vencio_ayer_esta_vencida(self):
         id_donacion = self._donacion("05-11-2026")
-        self._unidad("U-AYER", id_donacion, "19-11-2026")   # HOY es 20-11-2026
+        self._unidad("U-AYER", id_donacion, "19-11-2026")   
         unidad = self._historial()["donaciones"][0]["unidades"][0]
         self.assertEqual(unidad["estado"], "Vencida")
 
